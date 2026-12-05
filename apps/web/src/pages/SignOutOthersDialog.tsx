@@ -1,13 +1,8 @@
 import { Button } from "@mantine/core";
 import type { SessionInfo } from "../api/client";
 import { WindowFrame } from "../access/WindowFrame";
-import { sessionName } from "../settings/sessionView";
+import { sessionName, signOutDevicesLabel } from "@repo/api";
 import classes from "./SignOutOthersDialog.module.css";
-
-/** "1 device", "2 devices". */
-function devicesText(count: number): string {
-  return `${count} ${count === 1 ? "device" : "devices"}`;
-}
 
 /**
  * Asks before signing the User out everywhere but here, and names the devices it will sign out so nothing is a
@@ -49,7 +44,7 @@ export function SignOutOthersDialog({
           Cancel
         </Button>
         <Button color="red" loading={busy} onClick={onConfirm}>
-          Sign out {devicesText(others.length)}
+          {signOutDevicesLabel(others.length)}
         </Button>
       </div>
     </WindowFrame>

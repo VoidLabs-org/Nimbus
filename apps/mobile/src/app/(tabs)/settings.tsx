@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Button } from "../../components/Button";
 import { ProfilePicture } from "../../components/ProfilePicture";
+import { SettingsGroup, SettingsRow } from "../../components/SettingsRows";
 import { Screen } from "../../components/Screen";
 import { Sheet } from "../../components/Sheet";
 import { Text } from "../../components/Text";
@@ -11,7 +12,7 @@ import { useSession } from "../../session/session";
 import { useTheme } from "../../theme";
 
 /**
- * Settings (design M3h): who is signed in, which opens Profile, and Sign out behind a confirming sheet. Security,
+ * Settings (design M3h): who is signed in, which opens Profile, Security, and Sign out behind a confirming sheet.
  * Notifications and Appearance join with their tickets.
  */
 export default function Settings() {
@@ -61,6 +62,13 @@ export default function Settings() {
           ›
         </Text>
       </Pressable>
+      <SettingsGroup>
+        <SettingsRow
+          title="Security"
+          detail="Password, two-step verification and sessions"
+          onPress={() => router.push("/security")}
+        />
+      </SettingsGroup>
       <View style={styles.spacer} />
       <Button label="Sign out" variant="secondary" onPress={() => setConfirming(true)} />
 

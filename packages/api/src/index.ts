@@ -37,3 +37,14 @@ export {
   WRONG_PASSWORD,
 } from "./profile";
 export { displayNameError, emailError, passwordError } from "./validation";
+export {
+  activityText,
+  groupedKey,
+  isPhone,
+  passwordChangedText,
+  RECOVERY_CODES,
+  recoveryCodesText,
+  sessionName,
+  signedInText,
+  signOutDevicesLabel,
+} from "./security";

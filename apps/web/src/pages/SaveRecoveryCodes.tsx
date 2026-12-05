@@ -1,4 +1,5 @@
 import { Button, Checkbox } from "@mantine/core";
+import { recoveryCodesText } from "@repo/api";
 import { copy } from "./copy";
 import classes from "./TwoStepSetupDialog.module.css";
 
@@ -47,8 +48,7 @@ export function SaveRecoveryCodes({
 }
 
 function download(codes: string[]) {
-  const text = `Nimbus recovery codes\nEach code signs you in once if you lose your phone.\n\n${codes.join("\n")}\n`;
-  const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  const url = URL.createObjectURL(new Blob([recoveryCodesText(codes)], { type: "text/plain" }));
   const link = document.createElement("a");
   link.href = url;
   link.download = "nimbus-recovery-codes.txt";

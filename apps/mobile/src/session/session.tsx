@@ -4,6 +4,7 @@ import { usePathname } from "expo-router";
 import { createContext, type ReactNode, use, useEffect, useRef, useState } from "react";
 import { apiUrl } from "../config";
 import {
+  type ChangePasswordInput,
   createMobileApi,
   type MobileApi,
   type RegisterInput,
@@ -53,6 +54,11 @@ type Session = {
   verifyEmail: (code: string) => Promise<void>;
   /** Reads the User again, as when their email was verified on another device. */
   reload: () => Promise<void>;
+  /**
+   * Sets or changes the password, then reads the User again for when it was set. The password is set whatever
+   * happens to that read, so if it fails the User is still marked as having one. Rejects with the server's ApiError.
+   */
+  changePassword: (input: ChangePasswordInput) => Promise<void>;
   /** The User as the server answered after a change on Profile; every screen shows it at once. */
   userChanged: (user: User) => void;
   /**
@@ -159,6 +165,22 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     },
     cancelTwoStep: () => api.cancelTwoStep(),
     userChanged,
+    changePassword: async (input) => {
+      await api.changePassword(input);
+      const signedInAs = state.kind === "signedIn" ? state.user.id : null;
+      const fresh = await api.me().catch(() => null);
+      // A sign-out, or another User signing in, meanwhile must not be marked by the slower read.
+      setState((current) =>
+        current.kind === "signedIn" && current.user.id === signedInAs
+          ? {
+              kind: "signedIn",
+              user: fresh ?? { ...current.user, hasPassword: true, passwordChangedAt: null },
+              since: Date.now(),
+            }
+          : current,
+      );
+      if (fresh && fresh.id === signedInAs) queryClient.setQueryData(["me"], fresh);
+    },
     signInAgainFor: async (path) => {
       await api.signOut();
       queryClient.clear();

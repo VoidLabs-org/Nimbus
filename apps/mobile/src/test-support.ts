@@ -2,7 +2,8 @@ import { act } from "@testing-library/react-native";
 import { renderRouter } from "expo-router/testing-library";
 import * as ImagePicker from "expo-image-picker";
 import * as WebBrowser from "expo-web-browser";
-import { AppState } from "react-native";
+import * as Clipboard from "expo-clipboard";
+import { AppState, Linking, Share } from "react-native";
 import type { User } from "./session/client";
 
 /** What the app keeps in the phone's secure storage (see jest.setup.ts), to seed and inspect. */
@@ -142,4 +143,28 @@ export function photoPicked(
       : { canceled: false, assets: [{ ...photo, ...asset }] },
   );
   return launch;
+}
+
+/**
+ * Links the app hands to the phone, such as the `otpauth://` link that opens the authenticator app: none opens
+ * anything. `fails` makes the phone say no app takes the link.
+ */
+export function linksOpened({ fails = false }: { fails?: boolean } = {}) {
+  return jest.spyOn(Linking, "openURL").mockImplementation(async () => {
+    if (fails) throw new Error("No app takes this link");
+  });
+}
+
+/** The phone's share sheet: what the app shared, and the User sharing it. */
+export function shareSheet() {
+  return jest
+    .spyOn(Share, "share")
+    .mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
+}
+
+/** What was put on the clipboard, last first. */
+export function copied(): string[] {
+  return (Clipboard.setStringAsync as jest.Mock).mock.calls
+    .map(([text]) => text as string)
+    .reverse();
 }

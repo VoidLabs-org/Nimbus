@@ -86,6 +86,12 @@ function Screens() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="profile" />
           <Stack.Screen name="change-email" />
+          <Stack.Screen name="security" />
+          <Stack.Screen name="password" />
+          <Stack.Screen name="two-step-setup" />
+          <Stack.Screen name="recovery-codes" />
+          <Stack.Screen name="two-step-off" />
+          <Stack.Screen name="sessions" />
         </Stack.Protected>
         <Stack.Protected guard={unverified} redirectTo={home}>
           <Stack.Screen name="verify-email" />

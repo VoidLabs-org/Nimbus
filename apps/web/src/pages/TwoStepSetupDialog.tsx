@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { toast } from "@repo/ui/toast";
 import { WindowFrame } from "../access/WindowFrame";
 import { api, type TwoStepSetup } from "../api/client";
-import { ApiError, WRONG_SIGN_IN_CODE } from "@repo/api";
+import { ApiError, groupedKey, WRONG_SIGN_IN_CODE } from "@repo/api";
 import { queryKeys } from "../api/queries";
 import { CODE_LENGTH, CodePinInput } from "../auth/CodeEntry";
 import { copy } from "./copy";
@@ -138,7 +138,7 @@ export function TwoStepSetupDialog({
             <div className={classes.keyBlock}>
               <span className={classes.keyLabel}>Can’t scan? Enter this key:</span>
               <div className={classes.keyPill}>
-                <code className={classes.key}>{grouped(setup.key)}</code>
+                <code className={classes.key}>{groupedKey(setup.key)}</code>
                 <button
                   type="button"
                   className={classes.copy}
@@ -246,9 +246,4 @@ function QrCode({ value }: { value: string }) {
       )}
     </div>
   );
-}
-
-/** "JBSW Y3DP EHPK 3PXP", easier to read and type than one long run of letters. */
-function grouped(key: string): string {
-  return key.match(/.{1,4}/g)?.join(" ") ?? key;
 }

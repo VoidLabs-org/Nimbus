@@ -4,6 +4,12 @@ import type { components, paths } from "@repo/api/schema";
 export type User = components["schemas"]["User"];
 export type RegisterInput = components["schemas"]["RegisterRequest"];
 export type PictureSource = NonNullable<User["pictureSource"]>;
+export type SessionInfo = components["schemas"]["SessionInfo"];
+export type TwoStepStatus = components["schemas"]["TwoStepStatus"];
+export type ChangePasswordInput = components["schemas"]["ChangePasswordRequest"];
+/** A Two-step setup's key, and the `otpauth://` link that hands it to an authenticator app. */
+export type TwoStepSetup = { key: string; otpauthUri: string };
+type RecoveryCodes = { recoveryCodes: string[] };
 
 /** A photo on the phone, as the image picker hands it over, to upload. */
 export type PhotoFile = { uri: string; name: string; type: string };
@@ -492,6 +498,55 @@ export function createMobileApi({
         method: "POST",
         body: JSON.stringify({ code }),
       }),
+
+    /**
+     * Sets the User's first password, or changes it (the current one is then required). Changing ends every other
+     * Session of the User; this phone's stays. 400 with `fieldErrors.currentPassword` or `newPassword`, 429.
+     */
+    changePassword: (input: ChangePasswordInput) =>
+      request<void>("/api/users/me/password", { method: "PUT", body: JSON.stringify(input) }),
+
+    /** The User's Sessions, this phone's first. */
+    sessions: () => request<SessionInfo[]>("/api/users/me/sessions"),
+
+    /** Ends another of the User's Sessions at once. 404 when it is over already. */
+    endSession: (id: string) =>
+      request<void>(`/api/users/me/sessions/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+    /** Ends every Session of the User but this phone's; 204 even when there are none. */
+    endOtherSessions: () =>
+      request<void>("/api/users/me/sessions/sign-out-others", { method: "POST" }),
+
+    /** Whether the User has Two-step verification, since when, and how many Recovery codes are left. */
+    twoStep: () => request<TwoStepStatus>("/api/users/me/two-step"),
+
+    /** Starts a setup with a new key. 403 `reauth_required` when this sign-in is too old; 409 `already_on`. */
+    startTwoStepSetup: () =>
+      request<TwoStepSetup>("/api/users/me/two-step/setup", { method: "POST" }),
+
+    /** Proves the app has the key; answers the Recovery codes to save. 400 `invalid_code`, 409 `setup_expired`. */
+    verifyTwoStepSetup: (code: string) =>
+      request<RecoveryCodes>("/api/users/me/two-step/setup/verify", {
+        method: "POST",
+        body: JSON.stringify({ code }),
+      }),
+
+    /** Throws the setup in progress away; 204 also when there is none. */
+    discardTwoStepSetup: () => request<void>("/api/users/me/two-step/setup", { method: "DELETE" }),
+
+    /** Turns Two-step verification on with the setup just proved. 409 `setup_expired` or `already_on`. */
+    turnOnTwoStep: () => request<void>("/api/users/me/two-step", { method: "POST" }),
+
+    /** A Sign-in code replaces the Recovery codes. 400 `invalid_code`, 409 `not_on`, 429 while locked. */
+    newRecoveryCodes: (code: string) =>
+      request<RecoveryCodes>("/api/users/me/two-step/recovery-codes", {
+        method: "POST",
+        body: JSON.stringify({ code }),
+      }),
+
+    /** A Sign-in code or a Recovery code turns Two-step verification off. 400 `invalid_code`, 409 `not_on`, 429. */
+    turnOffTwoStep: (answer: SecondCode) =>
+      request<void>("/api/users/me/two-step", { method: "DELETE", body: JSON.stringify(answer) }),
   };
 }
 

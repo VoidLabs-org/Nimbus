@@ -49,3 +49,8 @@ jest.mock("expo-image-picker", () => ({
 jest.mock("expo-web-browser", () => ({
   openAuthSessionAsync: jest.fn(async () => ({ type: "cancel" })),
 }));
+
+// The phone's clipboard: a test reads what was copied from the mock.
+jest.mock("expo-clipboard", () => ({
+  setStringAsync: jest.fn(async () => true),
+}));

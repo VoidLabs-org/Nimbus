@@ -12,7 +12,7 @@ import { Screen } from "../components/Screen";
 import { Text } from "../components/Text";
 import { Toast } from "../components/Toast";
 import { useCountdown } from "../countdown";
-import { backToSecurity, showCodeCheckFailure, TWO_STEP } from "../security";
+import { showCodeCheckFailure, TWO_STEP, useLeaveToSecurity } from "../security";
 import { useSession } from "../session/session";
 
 /**
@@ -34,6 +34,7 @@ export default function RecoveryCodes() {
   const locked = lockSeconds > 0;
   const unsaved = codes !== null && !saved;
   usePreventRemove(busy || unsaved, () => {});
+  const leave = useLeaveToSecurity();
 
   async function make() {
     if (code.length !== CODE_LENGTH || busy || locked || error !== null) return;
@@ -51,7 +52,7 @@ export default function RecoveryCodes() {
         setLockSeconds,
         onNotOn: () => {
           void queryClient.invalidateQueries({ queryKey: TWO_STEP });
-          backToSecurity("Two-step verification is off.");
+          leave("Two-step verification is off.");
         },
       });
     } finally {

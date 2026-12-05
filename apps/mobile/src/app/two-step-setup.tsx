@@ -1,4 +1,11 @@
-import { ApiError, groupedKey, NETWORK_ERROR, NetworkError, WRONG_SIGN_IN_CODE } from "@repo/api";
+import {
+  ApiError,
+  groupedKey,
+  NETWORK_ERROR,
+  NetworkError,
+  tooManyAttemptsMessage,
+  WRONG_SIGN_IN_CODE,
+} from "@repo/api";
 import { useQueryClient } from "@tanstack/react-query";
 import { router, usePreventRemove } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -12,7 +19,7 @@ import { Screen } from "../components/Screen";
 import { Sheet } from "../components/Sheet";
 import { Text } from "../components/Text";
 import { Toast } from "../components/Toast";
-import { backToSecurity, TWO_STEP } from "../security";
+import { TWO_STEP, useLeaveToSecurity } from "../security";
 import type { TwoStepSetup as Setup } from "../session/client";
 import { useSession } from "../session/session";
 import { fonts, useTheme } from "../theme";
@@ -48,6 +55,7 @@ export default function TwoStepSetupScreen() {
   const [signInAgainError, setSignInAgainError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; key: string } | null>(null);
   usePreventRemove(busy, () => {});
+  const leave = useLeaveToSecurity();
 
   // A setup the server holds for this sign-in, until it is turned on or thrown away.
   const pending = useRef(false);
@@ -70,11 +78,13 @@ export default function TwoStepSetupScreen() {
       setLinkError(null);
       setStep("add");
     } catch (failure) {
+      // A 401 means this Session ended: the app is on "Your session expired" already.
+      if (failure instanceof ApiError && failure.status === 401) return;
       if (failure instanceof ApiError && failure.code === "reauth_required") {
         setSignInAgain(true);
       } else if (failure instanceof ApiError && failure.code === "already_on") {
         await queryClient.invalidateQueries({ queryKey: TWO_STEP });
-        backToSecurity("Two-step verification is already on.");
+        leave("Two-step verification is already on.");
       } else {
         setStartError(
           failure instanceof NetworkError
@@ -100,11 +110,15 @@ export default function TwoStepSetupScreen() {
       setSaved(false);
       setStep("save");
     } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) return;
       if (failure instanceof ApiError && failure.code === "invalid_code") {
         setCodeError(WRONG_SIGN_IN_CODE);
         setCode("");
       } else if (failure instanceof ApiError && failure.code === "setup_expired") {
         setStep("expired");
+      } else if (failure instanceof ApiError && failure.status === 429) {
+        setCodeError(tooManyAttemptsMessage(failure.retryAfterSeconds));
+        setCode("");
       } else {
         setCodeError(
           failure instanceof NetworkError
@@ -125,15 +139,16 @@ export default function TwoStepSetupScreen() {
       pending.current = false;
       await queryClient.invalidateQueries({ queryKey: TWO_STEP });
       setBusy(false);
-      backToSecurity("Two-step verification is on.");
+      leave("Two-step verification is on.");
     } catch (failure) {
       setBusy(false);
+      if (failure instanceof ApiError && failure.status === 401) return;
       if (failure instanceof ApiError && failure.code === "setup_expired") {
         setStep("expired");
       } else if (failure instanceof ApiError && failure.code === "already_on") {
         pending.current = false;
         await queryClient.invalidateQueries({ queryKey: TWO_STEP });
-        backToSecurity("Two-step verification is already on.");
+        leave("Two-step verification is already on.");
       } else {
         setTurnOnError(
           failure instanceof NetworkError

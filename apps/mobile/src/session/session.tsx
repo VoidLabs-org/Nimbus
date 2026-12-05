@@ -174,7 +174,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         current.kind === "signedIn" && current.user.id === signedInAs
           ? {
               kind: "signedIn",
-              user: fresh ?? { ...current.user, hasPassword: true, passwordChangedAt: null },
+              // Without the server's record, "just now" by this phone's clock is right to the minute.
+              user: fresh ?? {
+                ...current.user,
+                hasPassword: true,
+                passwordChangedAt: new Date().toISOString(),
+              },
               since: Date.now(),
             }
           : current,

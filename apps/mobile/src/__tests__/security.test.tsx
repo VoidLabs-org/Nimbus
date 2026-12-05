@@ -510,3 +510,57 @@ describe("where the User is signed in", () => {
     expect(secureStore.has("nimbus.refreshToken")).toBe(false);
   });
 });
+
+describe("after the review", () => {
+  it("says how long to wait when setting a first password was refused for too many tries", async () => {
+    const api = fakeApi();
+    api.answer("PUT /api/users/me/password", {
+      status: 429,
+      body: { detail: "Slow down" },
+      headers: { "Retry-After": "120" },
+    });
+
+    await openSecurity(api, { user: { ...ada, hasPassword: false } });
+    await fireEvent.press(screen.getByRole("button", { name: /^Password/ }));
+    await fireEvent.changeText(
+      await screen.findByLabelText("New password"),
+      "correct horse battery",
+    );
+    await fireEvent.press(screen.getByRole("button", { name: "Set password" }));
+
+    expect(await screen.findByText("Too many attempts. Try again in 2 minutes.")).toBeTruthy();
+  });
+
+  it("says the password changed just now even when reading the User again fails", async () => {
+    const api = fakeApi();
+    api.answer("PUT /api/users/me/password", { status: 204 });
+
+    await openSecurity(api);
+    api.answer("GET /api/users/me", "offline");
+    await fireEvent.press(screen.getByRole("button", { name: /^Password/ }));
+    await fireEvent.changeText(await screen.findByLabelText("Current password"), "old horse");
+    await fireEvent.changeText(screen.getByLabelText("New password"), "correct horse battery");
+    await fireEvent.press(screen.getByRole("button", { name: "Update password" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Password, Last changed just now" }),
+    ).toBeTruthy();
+  });
+
+  it("says how long to wait after too many wrong codes in the setup", async () => {
+    const api = fakeApi();
+    api.answer("POST /api/users/me/two-step/setup", { status: 200, body: setup });
+    api.answer("POST /api/users/me/two-step/setup/verify", {
+      status: 429,
+      body: { detail: "Slow down" },
+      headers: { "Retry-After": "120" },
+    });
+
+    await openSecurity(api);
+    await startSetup();
+    await fireEvent.changeText(await screen.findByLabelText("Sign-in code"), "111111");
+    await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+
+    expect(await screen.findByText("Too many attempts. Try again in 2 minutes.")).toBeTruthy();
+  });
+});

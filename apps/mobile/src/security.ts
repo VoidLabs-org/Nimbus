@@ -1,5 +1,6 @@
 import { ApiError, GENERIC_ERROR, NETWORK_ERROR, NetworkError } from "@repo/api";
 import { router } from "expo-router";
+import { useEffect, useState } from "react";
 
 /** The query keys of what Security shows, for the screens that change it. */
 export const TWO_STEP = ["twoStep"];
@@ -8,6 +9,19 @@ export const SESSIONS = ["sessions"];
 /** Back to Security from one of its screens, which says `news` in a toast. */
 export function backToSecurity(news: string) {
   router.dismissTo({ pathname: "/security", params: { news, at: String(Date.now()) } });
+}
+
+/**
+ * Back to Security with `news`, once the render that ends the screen's request has committed. A screen that blocks
+ * leaving while busy (`usePreventRemove(busy)`) would otherwise still hold the last render's busy and cancel the
+ * navigation. Call it after the screen's `usePreventRemove`, so that one's effect is updated first.
+ */
+export function useLeaveToSecurity() {
+  const [news, setNews] = useState<string | null>(null);
+  useEffect(() => {
+    if (news !== null) backToSecurity(news);
+  }, [news]);
+  return setNews;
 }
 
 /**

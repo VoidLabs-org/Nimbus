@@ -1,7 +1,7 @@
 import { passwordChangedText, RECOVERY_CODES } from "@repo/api";
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { BackLink } from "../components/BackLink";
 import { Screen } from "../components/Screen";
@@ -23,6 +23,9 @@ export default function Security() {
   const params = useLocalSearchParams<{ news?: string; at?: string; setup?: string }>();
   const twoStep = useQuery({ queryKey: TWO_STEP, queryFn: () => api.twoStep() });
   const sessions = useQuery({ queryKey: SESSIONS, queryFn: () => api.sessions() });
+  // "Last changed" counts from when the screen opened, as on the web; a password changed since is newer, so it reads
+  // "just now".
+  const [openedAt] = useState(() => new Date());
 
   const setupAsked = params.setup === "two-step";
   const handled = useRef(false);
@@ -41,7 +44,7 @@ export default function Security() {
   const passwordDetail = !user.hasPassword
     ? "Not set · you sign in with Google or GitHub"
     : user.passwordChangedAt
-      ? passwordChangedText(user.passwordChangedAt, new Date(state.since))
+      ? passwordChangedText(user.passwordChangedAt, openedAt)
       : "Set";
 
   const status = twoStep.data;

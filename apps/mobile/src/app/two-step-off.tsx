@@ -14,7 +14,7 @@ import {
 } from "../components/SecondCodeField";
 import { Text } from "../components/Text";
 import { useCountdown } from "../countdown";
-import { backToSecurity, showCodeCheckFailure, TWO_STEP } from "../security";
+import { showCodeCheckFailure, TWO_STEP, useLeaveToSecurity } from "../security";
 import { useSession } from "../session/session";
 
 /**
@@ -33,10 +33,13 @@ export default function TwoStepOff() {
   const [lockSeconds, setLockSeconds] = useCountdown();
   const locked = lockSeconds > 0;
   usePreventRemove(busy, () => {});
+  const leave = useLeaveToSecurity();
 
+  /** Security reads Two-step verification again, then the screen goes back to it once it isn't busy. */
   async function back(news: string) {
     await queryClient.invalidateQueries({ queryKey: TWO_STEP });
-    backToSecurity(news);
+    setBusy(false);
+    leave(news);
   }
 
   async function turnOff() {
@@ -44,8 +47,6 @@ export default function TwoStepOff() {
     setBusy(true);
     try {
       await api.turnOffTwoStep(recovery ? { recoveryCode: code } : { code });
-      setBusy(false);
-      await back("Two-step verification is off.");
     } catch (failure) {
       setBusy(false);
       showCodeCheckFailure(failure, {
@@ -58,7 +59,9 @@ export default function TwoStepOff() {
         setLockSeconds,
         onNotOn: () => void back("Two-step verification is already off."),
       });
+      return;
     }
+    await back("Two-step verification is off.");
   }
 
   return (

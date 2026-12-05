@@ -14,7 +14,7 @@ import { FormMessage } from "../components/FormMessage";
 import { Screen } from "../components/Screen";
 import { Text } from "../components/Text";
 import { TextField } from "../components/TextField";
-import { backToSecurity } from "../security";
+import { useLeaveToSecurity } from "../security";
 import { useSession } from "../session/session";
 
 /**
@@ -33,6 +33,7 @@ export default function Password() {
   const [saving, setSaving] = useState(false);
   // No leaving while the change is out, so its answer lands on a screen that is still there.
   usePreventRemove(saving, () => {});
+  const leave = useLeaveToSecurity();
 
   async function save() {
     if (saving) return;
@@ -45,9 +46,7 @@ export default function Password() {
     try {
       await changePassword(hasPassword ? { currentPassword, newPassword } : { newPassword });
       setSaving(false);
-      backToSecurity(
-        hasPassword ? "Password updated. Other devices were signed out." : "Password set.",
-      );
+      leave(hasPassword ? "Password updated. Other devices were signed out." : "Password set.");
     } catch (failure) {
       setSaving(false);
       refused(failure);
@@ -63,7 +62,10 @@ export default function Password() {
         .then(userChanged)
         .catch(() => {});
     } else if (failure instanceof ApiError && failure.status === 429) {
-      setCurrentError(tooManyAttemptsMessage(failure.retryAfterSeconds));
+      // Under the field the User has: Set a password has no current password.
+      const message = tooManyAttemptsMessage(failure.retryAfterSeconds);
+      if (hasPassword) setCurrentError(message);
+      else setNewError(message);
     } else if (
       failure instanceof ApiError &&
       (failure.fieldErrors.currentPassword || failure.fieldErrors.newPassword)

@@ -1,4 +1,4 @@
-import { ApiError } from "@repo/api";
+import { ApiError, RECOVERY_CODES } from "@repo/api";
 import { IconDeviceMobile, IconKey } from "@tabler/icons-react";
 import { Button } from "@mantine/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -16,9 +16,6 @@ import { ReauthDialog } from "./ReauthDialog";
 import { RemoveTwoStepDialog } from "./RemoveTwoStepDialog";
 import { TwoStepSetupDialog } from "./TwoStepSetupDialog";
 import classes from "./SecurityPage.module.css";
-
-/** How many Recovery codes a set has. */
-const RECOVERY_CODES = 10;
 
 /** The address parameter that opens the setup window, set when the User went to sign in again first. */
 const SETUP_PARAM = "setup";

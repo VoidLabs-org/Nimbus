@@ -4,7 +4,7 @@ The Mobile app (`apps/mobile`): Nimbus for Android and iOS, built with React Nat
 
 ## What it holds now
 
-Sign in with email and password or with Google or GitHub, with Two-step verification, Create an account with email verification, Forgot password, staying signed in between launches, Home, and Sign out. Inbox is a placeholder until #208; Settings shows who is signed in, which opens Profile, and Sign out. Projects and Issues are on the web for now.
+Sign in with email and password or with Google or GitHub, with Two-step verification, Create an account with email verification, Forgot password, staying signed in between launches, Home, and Sign out. Inbox is a placeholder until #208; Settings shows who is signed in, which opens Profile, then Security and Sign out. Projects and Issues are on the web for now.
 
 ## Talking to the API
 
@@ -46,10 +46,20 @@ Settings' account card opens Profile (designs M7a–M7f), which uses the web's e
 - Every change takes the User the server answers into the Session and the `["me"]` query, so Home and Settings show it at once.
 - The texts and checks the web and the app share live in `@repo/api` (`profile.ts`): the picture's limits and messages, initials, Change email's messages and Confirm it's you's headings.
 
+## Security
+
+Settings' Security row opens Security (designs M8a–M8h): the password, Two-step verification and its Recovery codes, and where the User is signed in, each on its own screen. It uses the web's endpoints and messages; the API is unchanged.
+
+- **Password.** Change password asks for the current one, and the server signs every other device out; Set a password (a User who signs in only with Google or GitHub) asks for none and keeps the provider connected (`PUT /api/users/me/password`). The web's checks (`passwordError`) and messages; the User is read again afterwards for the Password row's "Last changed".
+- **Turn on Two-step verification** has no QR code: "Open in authenticator app" hands the setup's `otpauth://` link to the phone (`Linking.openURL`), and the key shows in groups of four with Copy (`expo-clipboard`). A Sign-in code proves it (`…/two-step/setup/verify`), then the Recovery codes show with Copy and Share (the phone's share sheet, where the web offers Download .txt), and "Turn on two-step verification" waits for "I've saved these codes". Leaving before that throws the setup away (`DELETE …/two-step/setup`). A sign-in too old for it (`reauth_required`) signs in again, as on the web, and comes back through Security straight to the setup (`/security?setup=two-step`).
+- **New recovery codes** take a Sign-in code; the new set can't be left until the User says they saved it. **Turn off** takes a Sign-in code or a Recovery code. Wrong codes, the hourly lock (counting down) and Two-step being off already get the web's messages.
+- **Where you're signed in** lists this phone first, marked "This device" (the server names it "Nimbus for Android", "Nimbus for iPhone" or "Nimbus for iPad"). Each other Session signs out on its own (`DELETE /api/users/me/sessions/{id}`); "Sign out all other devices" asks first in a sheet naming them (`…/sessions/sign-out-others`). This phone's Session ended elsewhere shows "Your session expired" on the next request, as everywhere in the app.
+- Shared with the web in `@repo/api` (`security.ts`): the Sessions texts, "Last changed …", the key's groups, the Recovery codes' text and the Sign out button's count.
+
 ## Look
 
 Paper in light mode and Ink in dark, following the phone until Appearance (#209); Fog and Slate are web only. Poppins is bundled (`@expo-google-fonts/poppins`, loaded with `useFonts`); if it fails to load, the system font takes its place. The brand bars show on the first-launch Welcome screen and the status screens (design option 1d); Sign in is just the logo and the form. Confirmations are bottom sheets. The app icon and splash use `apps/web/public/nimbus-icon-*.png`; Android's adaptive icon still needs its own artwork with the safe-zone padding before a store release.
 
 ## Tests
 
-`pnpm --filter mobile test`: Jest (`jest-expo`) with React Native Testing Library. Each test renders the real `src/app` routes with Expo Router's test renderer (`renderApp` in `src/test-support.ts`), with `fetch` answered by a fake API that records every request, and secure storage kept in memory (`jest.setup.ts`). Tests follow what a User does and check what is on screen, what was sent and what is stored.
+`pnpm --filter mobile test`: Jest (`jest-expo`) with React Native Testing Library. Each test renders the real `src/app` routes with Expo Router's test renderer (`renderApp` in `src/test-support.ts`), with `fetch` answered by a fake API that records every request, secure storage kept in memory, and the clipboard, opening links (`linksOpened`) and the share sheet (`shareSheet`) faked (`jest.setup.ts`, `src/test-support.ts`). Tests follow what a User does and check what is on screen, what was sent and what is stored.
